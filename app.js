@@ -253,8 +253,8 @@ function physics(dt) {
     if (c.mode === 'orbit' && c.tOp > 0) {
       // blur only right at the screen edges: ramps in as the card centre nears an edge
       const dx = VW / 2 - Math.abs(c.x - 720), dy = VH / 2 - Math.abs(c.y - 450), t = Math.min(dx, dy);
-      const e = clamp((110 - t) / 150, 0, 1), sm = e * e * (3 - 2 * e);
-      c.tBlur = 7 * sm; c.tOp = .92 - .2 * sm;
+      const e = clamp((170 - t) / 190, 0, 1), sm = e * e * (3 - 2 * e);
+      c.tBlur = 12 * sm; c.tOp = .92 - .24 * sm;
     }
     if (c.dragging) continue;
     const k = c.dist ? 5 : c.k, cd = c.dist ? 2.3 : 2 * Math.sqrt(k) * .92;
