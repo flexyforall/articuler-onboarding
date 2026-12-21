@@ -26,13 +26,13 @@ function fit() {
     cr.style.setProperty('--cx', (VW / 2 - 75) + 'px');
   }
   // round blur mask: covers the window, centred on the composition
-  const VH = Math.max(H, innerHeight / S), vg = $('#vig');
+  VH = Math.max(H, innerHeight / S); const vg = $('#vig');
   if (vg) {
     Object.assign(vg.style, { left: (W - VW) / 2 + 'px', top: (H - VH) / 2 + 'px', width: VW + 'px', height: VH + 'px' });
     vg.style.setProperty('--dk', 'radial-gradient(ellipse 980px 640px at 50% 50%,transparent 78%,rgba(11,11,12,.7) 100%)');
   }
 }
-let VW = W;
+let VW = W, VH = H;
 addEventListener('resize', () => { fit(); placeLight(); });
 const toStage = (cx, cy) => ({ x: (cx - OX) / S, y: (cy - OY) / S });
 
@@ -251,9 +251,10 @@ function physics(dt) {
     // spin spring
     c.spinV += (-60 * c.spin - 9 * c.spinV) * dt; c.spin += c.spinV * dt;
     if (c.mode === 'orbit' && c.tOp > 0) {
-      // progressive radial blur: sharp near the centre, softer toward the screen edges
-      const q = Math.hypot((c.x - 720) / (VW / 2), (c.y - 450) / 530), e = clamp((q - .74) / .42, 0, 1), sm = e * e * (3 - 2 * e);
-      c.tBlur = 8 * sm; c.tOp = .92 - .22 * sm;
+      // blur only right at the screen edges: ramps in as the card centre nears an edge
+      const dx = VW / 2 - Math.abs(c.x - 720), dy = VH / 2 - Math.abs(c.y - 450), t = Math.min(dx, dy);
+      const e = clamp((110 - t) / 150, 0, 1), sm = e * e * (3 - 2 * e);
+      c.tBlur = 7 * sm; c.tOp = .92 - .2 * sm;
     }
     if (c.dragging) continue;
     const k = c.dist ? 5 : c.k, cd = c.dist ? 2.3 : 2 * Math.sqrt(k) * .92;
