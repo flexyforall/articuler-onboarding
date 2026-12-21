@@ -251,9 +251,9 @@ function physics(dt) {
     // spin spring
     c.spinV += (-60 * c.spin - 9 * c.spinV) * dt; c.spin += c.spinV * dt;
     if (c.mode === 'orbit' && c.tOp > 0) {
-      // round boundary of the composition: sharp inside, blurred as a card leaves it
-      const q = Math.hypot((c.x - 720) / 800, (c.y - 450) / 450), e = clamp((q - .94) / .32, 0, 1), sm = e * e * (3 - 2 * e);
-      c.tBlur = 16 * sm; c.tOp = .9 - .35 * sm;
+      // progressive radial blur: sharp near the centre, softer toward the screen edges
+      const q = Math.hypot((c.x - 720) / (VW / 2), (c.y - 450) / 530), e = clamp((q - .5) / .55, 0, 1), sm = e * e * (3 - 2 * e);
+      c.tBlur = 13 * sm; c.tOp = .92 - .3 * sm;
     }
     if (c.dragging) continue;
     const k = c.dist ? 5 : c.k, cd = c.dist ? 2.3 : 2 * Math.sqrt(k) * .92;
@@ -325,7 +325,7 @@ function renderCards() {
     const blur = Math.max(0, c.blur * (1 - c.hv)) / sc;
     c.el.style.transform = `translate3d(${(c.x - c.base / 2).toFixed(2)}px,${(c.y - c.base / 2).toFixed(2)}px,0) rotate(${(c.rot + c.spin).toFixed(2)}deg) scale(${sc.toFixed(4)})`;
     if (Math.abs(op - c._op) > .004) { c.el.style.opacity = op.toFixed(3); c._op = op; }
-    const bq = Math.round(blur * 4) / 4;
+    const bq = Math.round(blur * 2) / 2;
     if (bq !== c._b) { c.el.style.filter = bq > .1 ? `blur(${bq}px)` : 'none'; c._b = bq; }
     const vis = op > .006;
     if (vis !== c._v) { c.el.style.visibility = vis ? 'visible' : 'hidden'; c._v = vis; }
