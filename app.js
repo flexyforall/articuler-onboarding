@@ -252,8 +252,8 @@ function physics(dt) {
     c.spinV += (-60 * c.spin - 9 * c.spinV) * dt; c.spin += c.spinV * dt;
     if (c.mode === 'orbit' && c.tOp > 0) {
       // progressive radial blur: sharp near the centre, softer toward the screen edges
-      const q = Math.hypot((c.x - 720) / (VW / 2), (c.y - 450) / 530), e = clamp((q - .5) / .55, 0, 1), sm = e * e * (3 - 2 * e);
-      c.tBlur = 13 * sm; c.tOp = .92 - .3 * sm;
+      const q = Math.hypot((c.x - 720) / (VW / 2), (c.y - 450) / 530), e = clamp((q - .74) / .42, 0, 1), sm = e * e * (3 - 2 * e);
+      c.tBlur = 8 * sm; c.tOp = .92 - .22 * sm;
     }
     if (c.dragging) continue;
     const k = c.dist ? 5 : c.k, cd = c.dist ? 2.3 : 2 * Math.sqrt(k) * .92;
