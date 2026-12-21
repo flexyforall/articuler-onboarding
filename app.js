@@ -416,6 +416,8 @@ function carousel(dt) {
     if (it.v !== true) { it.el.style.opacity = '1'; it.v = true; }
     it.el.style.transform = `translateZ(${RAD}px) rotateY(${(-th).toFixed(4)}rad) translateZ(${-RAD}px)`;
     it.sh.style.opacity = clamp((a - .4) * 1.6, 0, .88).toFixed(3);
+    const e = clamp((a - .5) / .5, 0, 1), bl = Math.round(e ** 1.4 * 14);
+    if (bl !== it.bl) { it.el.style.filter = bl ? `blur(${bl}px)` : 'none'; it.bl = bl; }
     it.el.style.zIndex = Math.round(a * 100);
   });
 }
