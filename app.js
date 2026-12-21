@@ -415,7 +415,7 @@ function carousel(dt) {
     if (a > 1.05) { if (it.v !== false) { it.el.style.opacity = '0'; it.v = false; } return; }
     if (it.v !== true) { it.el.style.opacity = '1'; it.v = true; }
     it.el.style.transform = `translateZ(${RAD}px) rotateY(${(-th).toFixed(4)}rad) translateZ(${-RAD}px)`;
-    it.sh.style.opacity = clamp((a - .45) * .9, 0, .6).toFixed(3);
+    it.sh.style.opacity = clamp((a - .4) * 1.6, 0, .88).toFixed(3);
     it.el.style.zIndex = Math.round(a * 100);
   });
 }
