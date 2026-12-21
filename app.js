@@ -18,9 +18,22 @@ function fit() {
   stage.style.setProperty('--s', S);
   const r = stage.getBoundingClientRect();
   OX = r.left; OY = r.top;
+  VW = Math.max(W, innerWidth / S);
+  const cw = $('#carw'), cr = $('#car');
+  if (cw) {
+    cw.style.width = VW + 'px'; cw.style.left = (W - VW) / 2 + 'px';
+    cr.style.perspective = (620 * VW / W).toFixed(0) + 'px'; cr.style.perspectiveOrigin = `${VW / 2}px 200px`;
+    cr.style.setProperty('--cx', (VW / 2 - 75) + 'px');
+  }
+  // round blur mask: covers the window, centred on the composition
+  const VH = Math.max(H, innerHeight / S), vg = $('#vig');
+  if (vg) {
+    Object.assign(vg.style, { left: (W - VW) / 2 + 'px', top: (H - VH) / 2 + 'px', width: VW + 'px', height: VH + 'px' });
+    vg.style.setProperty('--dk', 'radial-gradient(ellipse 980px 640px at 50% 50%,transparent 78%,rgba(11,11,12,.7) 100%)');
+  }
 }
+let VW = W;
 addEventListener('resize', () => { fit(); placeLight(); });
-fit();
 const toStage = (cx, cy) => ({ x: (cx - OX) / S, y: (cy - OY) / S });
 
 /* ================= sound ================= */
@@ -163,7 +176,8 @@ function startDrag(c, e) {
 }
 function moveDrag(e) {
   const p = toStage(e.clientX, e.clientY), c = drag.c, now = performance.now();
-  const nx = p.x + drag.ox, ny = p.y + drag.oy;
+  let nx = p.x + drag.ox, ny = p.y + drag.oy;
+  if (c.mode === 'cluster') [nx, ny] = soft(nx, ny);
   const h = drag.hist[drag.hist.length - 1], dt = Math.max(1, now - h.t) / 1000;
   c.vx = (nx - c.x) / dt * .5 + c.vx * .5; c.vy = (ny - c.y) / dt * .5 + c.vy * .5;
   c.x = nx; c.y = ny;
@@ -175,7 +189,7 @@ function endDrag() {
   if (!drag) return;
   const c = drag.c, h = drag.hist, a = h[0], b = h[h.length - 1], dt = Math.max(16, b.t - a.t) / 1000;
   let vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt;
-  const sp = Math.hypot(vx, vy), cap = 2800;
+  const sp = Math.hypot(vx, vy), cap = c.mode === 'cluster' ? 900 : 2800;
   if (sp > cap) { vx *= cap / sp; vy *= cap / sp; }
   if (performance.now() - b.t > 120) { vx *= .1; vy *= .1; }
   c.vx = vx; c.vy = vy; c.spinV = vx * .06;
@@ -192,6 +206,15 @@ addEventListener('pointercancel', endDrag);
 
 function zFor(c) { return c.mode === 'cluster' ? (TRIO[c.id] && ready ? (c.id === 'p05' ? 32 : 30) : Math.round(c.tOp * 20)) : (c.fig.blur > 10 ? 6 : 3); }
 
+// cluster boundary: an ellipse around the rings; past it movement slows down like a rubber band
+const BX = 720, BY = 139, BRX = 330, BRY = 140;
+const qOf = (x, y) => Math.hypot((x - BX) / BRX, (y - BY) / BRY);
+function soft(x, y) {
+  const q = qOf(x, y);
+  if (q <= .82) return [x, y];
+  const e = q - .82, q2 = .82 + .22 * (1 - 1 / (1 + e * 2.2));
+  return [BX + (x - BX) * q2 / q, BY + (y - BY) * q2 / q];
+}
 let panelRect = null;
 function readPanel() {
   const p = cur && $('.panel', cur);
@@ -228,8 +251,9 @@ function physics(dt) {
     // spin spring
     c.spinV += (-60 * c.spin - 9 * c.spinV) * dt; c.spin += c.spinV * dt;
     if (c.mode === 'orbit' && c.tOp > 0) {
-      const d = Math.min(c.x, W - c.x, c.y, H - c.y), e = clamp((210 - d) / 230, 0, 1);
-      c.tBlur = 22 * e * e; c.tOp = .86 - .3 * e;
+      // round boundary of the composition: sharp inside, blurred as a card leaves it
+      const q = Math.hypot((c.x - 720) / 800, (c.y - 450) / 450), e = clamp((q - .94) / .32, 0, 1), sm = e * e * (3 - 2 * e);
+      c.tBlur = 16 * sm; c.tOp = .9 - .35 * sm;
     }
     if (c.dragging) continue;
     const k = c.dist ? 5 : c.k, cd = c.dist ? 2.3 : 2 * Math.sqrt(k) * .92;
@@ -240,7 +264,12 @@ function physics(dt) {
       if (d < R && d > .1) { const s = f * (1 - d / R) ** 2; ax += dx / d * s; ay += dy / d * s; }
     }
     c.vx += ax * dt; c.vy += ay * dt;
+    if (c.mode === 'cluster') {
+      const q = qOf(c.x, c.y);
+      if (q > .7) { const f = Math.exp(-dt * 14 * (q - .7) / .3); c.vx *= f; c.vy *= f; }
+    }
     c.x += c.vx * dt; c.y += c.vy * dt;
+    if (c.mode === 'cluster' && qOf(c.x, c.y) > .82) [c.x, c.y] = soft(c.x, c.y);
   }
   // orbit cards keep their distance and flow around each other
   for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
@@ -279,6 +308,7 @@ function physics(dt) {
   for (const c of cards) {
     if (c.mode === 'off' || c.dragging || !c.dist) continue;
     const m = c.size * .25;
+    if (c.mode === 'cluster') { if (Math.hypot(c.x - c.tx, c.y - c.ty) < 5 && Math.hypot(c.vx, c.vy) < 30) c.dist = false; continue; }
     if (c.x < -m) { c.x = -m; c.vx = Math.abs(c.vx) * .55; }
     if (c.x > W + m) { c.x = W + m; c.vx = -Math.abs(c.vx) * .55; }
     if (c.y < -m) { c.y = -m; c.vy = Math.abs(c.vy) * .55; }
@@ -310,7 +340,7 @@ function orbitEnter() {
   cards.forEach(c => {
     c.mode = 'orbit'; c.x = 720 + (Math.random() - .5) * 40; c.y = 440 + (Math.random() - .5) * 40; c.vx = c.vy = 0;
     c.size = c.base * .3; c.op = 0; c.blur = c.fig.blur + 6; c.spin = 0; c.spinV = 0;
-    c.tSize = c.base; c.tOp = .8; c.tBlur = 0; c.tRot = c.fig.rot; c.rot = c.fig.rot;
+    c.tSize = c.base; c.tOp = .88; c.tBlur = 0; c.tRot = c.fig.rot; c.rot = c.fig.rot;
     c.k = 6; c.lr = 2.6; c.wait = .4 + order.indexOf(c) * .055; c.dist = false;
     c.el.style.zIndex = zFor(c);
   });
@@ -367,7 +397,7 @@ function clOn(on, delay = 0) {
 
 /* ================= carousel (a drum: photos sit on a cylinder, equal gaps along the arc) ================= */
 const car = { el: $('#car'), wrap: $('#carw'), items: [], off: 0, on: false };
-const CW = 150, GAP = 12, PITCH = CW + GAP, N = 16, LOOP = PITCH * N, RAD = 640;
+const CW = 150, GAP = 12, PITCH = CW + GAP, N = 28, LOOP = PITCH * N;
 for (let k = 0; k < N; k++) {
   const d = document.createElement('div');
   d.className = 'ph';
@@ -378,6 +408,7 @@ for (let k = 0; k < N; k++) {
 function carousel(dt) {
   if (!car.on && !car.wrap.classList.contains('on')) return;
   car.off += 26 * dt;
+  const RAD = 640 * VW / W;
   car.items.forEach((it, i) => {
     const u = (((i * PITCH + car.off) % LOOP) + LOOP) % LOOP - LOOP / 2;
     const th = u / RAD, a = Math.abs(th);
@@ -388,6 +419,8 @@ function carousel(dt) {
     it.el.style.zIndex = Math.round(a * 100);
   });
 }
+
+fit();
 
 /* ================= lighting ================= */
 function placeLight() {
@@ -486,7 +519,7 @@ const cmpHTML = (ph, id, val = '') => `<div class="cmp" data-cmp="${id}">${ic('s
 const ui = $('#ui');
 let cur = null;
 const SCENE = { signup: 'orbit', inbox: 'orbit', overview: 'car', prompt: 'orbit', refine: 'orbit', profile: 'cluster', saved: 'cluster', matches: 'none' };
-const STEP = { signup: -1, inbox: -1, overview: 0, prompt: 0, refine: 1, profile: 2, saved: -1, matches: -1 };
+const STEP = { signup: -1, inbox: -1, overview: -1, prompt: 0, refine: 1, profile: 2, saved: -1, matches: -1 };
 const MORPH = new Set(['signup>inbox', 'inbox>signup', 'prompt>refine', 'refine>prompt', 'profile>saved', 'saved>profile']);
 const backBtn = a => `<button class="back" data-a="${a}" type="button" aria-label="Back">${ic('back')}</button>`;
 
@@ -545,7 +578,7 @@ const SCR = {
   saved: {
     cls: 'top', pt: 252,
     html: () => `<div class="stack"><div class="panel">${savedBody()}</div>${bannerHTML()}</div>`,
-    after: () => { if (st.match.ready) setTimeout(() => setReady(true), 350); }
+    after: () => {}
   },
   matches: { cls: 'full', html: () => matchesHTML() }
 };
@@ -717,11 +750,15 @@ function setScene(to, instant) {
   scene = to;
   car.on = to === 'car';
   car.wrap.classList.toggle('on', car.on);
+  $('#vig').classList.toggle('on', to === 'orbit');
   if (to === 'none') { cardsOff(); clOn(false); ready = false; $('#light').classList.add('off'); return; }
   if (from === to) return;
   if (to === 'orbit') { clOn(false); ready = false; $('#cl').classList.remove('ready'); orbitEnter(); }
   if (to === 'car') { clOn(false); ready = false; if (from === 'orbit' || from === 'cluster') cardsFade(); else cardsOff(); }
-  if (to === 'cluster') { ready = false; $('#cl').classList.remove('ready'); clusterEnter(from === 'orbit' && !instant); }
+  if (to === 'cluster') {
+    ready = false; $('#cl').classList.remove('ready'); clusterEnter(from === 'orbit' && !instant);
+    if (st.match.ready) setTimeout(() => { if (scene === 'cluster') setReady(true); }, 1400);
+  }
 }
 
 /* ---- resend countdown ---- */
@@ -755,7 +792,7 @@ function matchesReady() {
     setTimeout(() => b.classList.remove('flash'), 1200);
     snd.chime();
   }
-  if (st.screen === 'saved') setReady(true);
+  if (scene === 'cluster') setReady(true);
 }
 
 /* ---- refine updates ---- */
@@ -912,8 +949,8 @@ const ACT = {
   rmfile() { st.prof.file = null; st.prof.cv = 'empty'; updProf(); },
   readcv() { readProfile('cv'); },
   skipprof() { st.prof.skipped = true; go('saved'); },
-  addprof() { st.prof.skipped = false; Object.assign(st.prof, { li: 'empty', liText: '', cv: 'empty', file: null, tab: 'li' }); setReady(false); go('profile'); },
-  change() { Object.assign(st.prof, { done: false, li: 'empty', liText: '', cv: 'empty', file: null, tab: 'li', reading: -1 }); setReady(false); go('profile'); },
+  addprof() { st.prof.skipped = false; Object.assign(st.prof, { li: 'empty', liText: '', cv: 'empty', file: null, tab: 'li' }); go('profile'); },
+  change() { Object.assign(st.prof, { done: false, li: 'empty', liText: '', cv: 'empty', file: null, tab: 'li', reading: -1 }); go('profile'); },
   edrow(b) {
     const k = b.dataset.k, row = b.closest('.dr'), val = st.prof.data[k];
     const inp = document.createElement('input');
