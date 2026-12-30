@@ -1086,7 +1086,7 @@ function find() {
     leave(scr); scr = null; $('#rings').classList.remove('on');
     if (alone) { S.found = true; pillText('6 matches found', '', true); }
     later(() => { setScene('gather'); onGather = () => { if (alone) later(() => go('ready'), 420); else { S.count = Math.max(S.count, 1240); later(() => go('profile'), 170); } }; if (reduced) { P.forEach(c => { c.mode = 'off'; }); onGather = null; later(() => go(alone ? 'ready' : 'profile'), 200); } }, alone ? 650 : 0);
-  }, alone ? 5200 : 4200);
+  }, alone ? 3600 : 2600);
 }
 function failed() {
   S.searching = false; header('steps', 1); setScene('side', { step: 3, now: jumped }); pillHide();
