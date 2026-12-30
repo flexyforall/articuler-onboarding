@@ -531,9 +531,10 @@ function pillState() { // what the small pill says
 }
 
 /* ---------------------------------------------------------------- 8 profile */
-const ROLL = [['cap2', 'Alumni from your school'], ['brief2', 'People from your past companies'], ['lead2', 'Leaders in your field']];
+const ROLL = [['cap2', 'your school'], ['brief2', 'your past companies'], ['lead2', 'your field']]; // "Meet people from" stays still, the icon and the end change
 function rolling() {
-  const r = $('.roll'); if (!r) return; const sp = $$('span.l', r); let n = 0; const show = k => { sp.forEach((s, i) => { s.classList.toggle('up', i === (k + 2) % 3 && k > 0 | n > 0); s.classList.toggle('on', i === k); }); r.style.width = sp[k].offsetWidth + 'px'; };
+  const r = $('.roll'); if (!r) return; const sets = ['.ri', '.re'].map(q => $$(q + ' .l', r)), end = $('.re', r); let n = 0;
+  const show = k => { sets.forEach(l => l.forEach((s, i) => { s.classList.toggle('up', i === (k + 2) % 3 && n > 0); s.classList.toggle('on', i === k); })); end.style.width = sets[1][k].offsetWidth + 'px'; };
   show(0); if (reduced) return;
   const t = setInterval(() => { if (!r.isConnected || ++n > 6 || r.dataset.stop) return clearInterval(t); show(n % 3); }, 2200); timers.push(t);
 }
@@ -548,12 +549,12 @@ const pFoot = () => `<p class="s14">You can edit your profile anytime.</p><div c
 function profile() {
   S.searching = true; S.rate = S.fast ? 2600 : 62; if (S.count < 1240) S.count = 1240;
   header('steps', 2); setScene('off'); pillShow(false, jumped); if (S.found) pillState(); else pillText('Finding your matches', liveText());
-  const c = card({ title: 'Add your profile for better matches', badge: `<div class="roll" role="text">${ROLL.map(r => `<span class="l">${ic(r[0])}${r[1]}</span>`).join('')}</div>`, top: 250,
+  const c = card({ title: 'Add your profile for better matches', badge: `<div class="roll" role="img" aria-label="Meet people from your school, your past companies and your field"><span class="ri">${ROLL.map(r => `<span class="l">${ic(r[0])}</span>`).join('')}</span>Meet people from<span class="re">${ROLL.map(r => `<span class="l">${r[1]}</span>`).join('')}</span></div>`, top: 250,
     body: `<div class="src"><div class="tabs ${S.tab === 'cv' ? 'cv' : ''}" role="tablist"><span class="th"></span><button role="tab" class="${S.tab === 'li' ? 'on' : ''}" data-a="tab" data-v="li">${ic('linkedin')}LinkedIn</button><button role="tab" class="${S.tab === 'cv' ? 'on' : ''}" data-a="tab" data-v="cv">${ic('file', 'f')}Resume</button></div><div class="pb">${tabBody()}</div></div>`, foot: pFoot() });
   rolling(); bindProfile(c);
 }
 function bindProfile(c) {
-  [['li-link', 'link'], ['li-name', 'name'], ['li-comp', 'comp']].forEach(([i, k]) => { const f = $('#' + i, c); if (!f) return; f.addEventListener('focus', () => { const r = $('.roll'); if (r) r.dataset.stop = 1; }); f.addEventListener('input', () => { S[k] = f.value; if (S.bad) { S.bad = ''; $$('.fld', c).forEach(x => x.classList.remove('bad')); $$('.errt', c).forEach(x => x.remove()); } }); f.addEventListener('keydown', e => { if (e.key === 'Enter') ACT.findme(); }); });
+  [['li-link', 'link'], ['li-name', 'name'], ['li-comp', 'comp']].forEach(([i, k]) => { const f = $('#' + i, c); if (!f) return; f.addEventListener('input', () => { const r = $('.roll'); if (r) r.dataset.stop = 1; S[k] = f.value; if (S.bad) { S.bad = ''; $$('.fld', c).forEach(x => x.classList.remove('bad')); $$('.errt', c).forEach(x => x.remove()); } }); f.addEventListener('keydown', e => { if (e.key === 'Enter') ACT.findme(); }); });
   if (S.tab === 'li' && !S.link && !S.name && !S.bad) later(() => { const f = $('#li-link', c); if (f && f.isConnected) f.focus({ preventScroll: true }); }, 900);
   const d = $('.drop', c); if (d) { ['dragenter', 'dragover'].forEach(n => d.addEventListener(n, e => { e.preventDefault(); d.classList.add('over'); })); d.addEventListener('dragleave', () => d.classList.remove('over')); d.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; f && f.size > 15 * 1048576 ? (S.cv = 'big', upProfile()) : upload(); }); d.addEventListener('keydown', e => { if (e.key === 'Enter') ACT.upload(); }); }
 }
