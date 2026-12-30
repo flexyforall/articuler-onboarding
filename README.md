@@ -22,3 +22,12 @@ Then go to http://localhost:8000.
 - `img/` — portraits, event photos, logo and a few decorative SVGs
 
 The "Prototype" button in the bottom right corner jumps to any screen, turns sound on or off, and restarts the flow.
+
+## Version 2
+
+The new design lives in `v2/` and opens at https://flexyforall.github.io/articuler-onboarding/v2/. The first version stays at the root and is not changed.
+
+- `v2/index.html` is the whole page in one file: styles, script, fonts and images are inside.
+- `v2/src/` has the readable layout, styles and script. They are for reading only: fonts, photos and icons are added when the page is built.
+
+The bar at the top picks a flow and a screen, and switches the light and dark theme.
