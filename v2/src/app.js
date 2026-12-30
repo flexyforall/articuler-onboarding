@@ -531,7 +531,7 @@ function pillState() { // what the small pill says
 }
 
 /* ---------------------------------------------------------------- 8 profile */
-const ROLL = [['cap2', 'your school'], ['brief2', 'your past companies'], ['lead2', 'your field']]; // "Meet people from" stays still, the icon and the end change
+const ROLL = [['lead2', 'see who fits you'], ['person', 'know who to look for'], ['spark16', 'improve your matches']]; // "We need your profile to" stays still, the icon and the end change
 function rolling() {
   const r = $('.roll'); if (!r) return; const sets = ['.ri', '.re'].map(q => $$(q + ' .l', r)), end = $('.re', r); let n = 0;
   const show = k => { sets.forEach(l => l.forEach((s, i) => { s.classList.toggle('up', i === (k + 2) % 3 && n > 0); s.classList.toggle('on', i === k); })); end.style.width = sets[1][k].offsetWidth + 'px'; };
@@ -549,7 +549,7 @@ const pFoot = () => `<p class="s14">You can edit your profile anytime.</p><div c
 function profile() {
   S.searching = true; S.rate = S.fast ? 2600 : 62; if (S.count < 1240) S.count = 1240;
   header('steps', 2); setScene('off'); pillShow(false, jumped); if (S.found) pillState(); else pillText('Finding your matches', liveText());
-  const c = card({ title: 'Add your profile for better matches', badge: `<div class="roll" role="img" aria-label="Meet people from your school, your past companies and your field"><span class="ri">${ROLL.map(r => `<span class="l">${ic(r[0])}</span>`).join('')}</span>Meet people from<span class="re">${ROLL.map(r => `<span class="l">${r[1]}</span>`).join('')}</span></div>`, top: 250,
+  const c = card({ title: 'Add your profile for better matches', badge: `<div class="roll" role="img" aria-label="We need your profile to see who fits you, know who to look for and improve your matches"><span class="ri">${ROLL.map(r => `<span class="l">${ic(r[0])}</span>`).join('')}</span>We need your profile to<span class="re">${ROLL.map(r => `<span class="l">${r[1]}</span>`).join('')}</span></div>`, top: 250,
     body: `<div class="src"><div class="tabs ${S.tab === 'cv' ? 'cv' : ''}" role="tablist"><span class="th"></span><button role="tab" class="${S.tab === 'li' ? 'on' : ''}" data-a="tab" data-v="li">${ic('linkedin')}LinkedIn</button><button role="tab" class="${S.tab === 'cv' ? 'on' : ''}" data-a="tab" data-v="cv">${ic('file', 'f')}Resume</button></div><div class="pb">${tabBody()}</div></div>`, foot: pFoot() });
   rolling(); bindProfile(c);
 }
